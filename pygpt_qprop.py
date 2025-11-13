@@ -7,7 +7,7 @@ from pyquda_utils.gpt import LatticeInfoGPT,LatticeGaugeGPT,LatticePropagatorGPT
 
 conf_path = f"./"
 Ls = 8
-Lt = 8
+Lt = 12
 L = [Ls, Ls, Ls, Lt]
 # Common parameters
 mass = -0.01
@@ -55,31 +55,7 @@ dst = g.mspincolor(grid)
 dst @= propagator * src
 # calculate a meson 2pt correlator, scalar
 correlator_gpt = g.slice(g.trace( g.adj(dst) * dst), 3)
-# # 打印dst[]的一个元素  假设dst的shape是 "xyztijab"
-# x_idx, y_idx, z_idx, t_idx ,i_idx ,j_idx ,a_idx ,b_idx = 7, 1, 1, 0, 2, 2, 1, 1
-# x_idx_0, y_idx_0, z_idx_0, t_idx_0 ,i_idx_0 ,j_idx_0 ,a_idx_0 ,b_idx_0 = 0, 0, 0, 0, 0, 0, 0, 0
-# 
-# dst_select = dst[x_idx, y_idx, z_idx, t_idx, i_idx ,j_idx ,a_idx ,b_idx]
-# dst_0 = dst[x_idx_0, y_idx_0, z_idx_0, t_idx_0 ,i_idx_0 ,j_idx_0 ,a_idx_0 ,b_idx_0]
-# g.message(f"GPT dst 在 [x={x_idx},y={y_idx},z={z_idx},t={t_idx},i={i_idx},j={j_idx},a={a_idx},b={b_idx}]的值: {dst_select}")
-# g.message(f"GPT dst 在 [x={x_idx_0},y={y_idx_0},z={z_idx_0},t={t_idx_0},i={i_idx_0},j={j_idx_0},a={a_idx_0},b={b_idx_0}]的值: {dst_0}")
-# 
-# # gpt 尝试转为 numpy：
-# try:
-#     spinor_np = g.asnumpy(dst_select)  # 或 g.eval(spinor_color)，视 gpt 版本而定
-#     g.message(f"成功转为 numpy, shape: {spinor_np.shape}")
-#     g.message("实部(前12个值):")
-#     g.message(np.real(spinor_np.flatten())[:12])
-#     g.message("虚部(前12个值:")
-#     g.message(np.imag(spinor_np.flatten())[:12])
-# except Exception as e:
-#     g.message(f" 无法转为 numpy,原因: {e}")
-# 
-# #correlator_gpt = g.slice(g.trace(g.gamma[5] * g.adj(dst) * g.gamma[5] * dst), 3)
-# correlator_gpt = g.slice(g.trace( g.adj(dst) * dst), 3)
-# print("correlator_gpt type:",type(correlator_gpt))
-# 
-# 
+ 
 # ! PyQUDA
 g.message(f"PyQUDA part -------------------------------------------------------------------")
 
@@ -102,37 +78,29 @@ point_propag = core.invertPropagator(dirac, point_source)
 # compute the meson 2pt correlator, scalar
 correlator_pyquda = contract("wtzyxjiba,wtzyxjiba->t", point_propag.data.conj(), point_propag.data).real.get()
 
-# # 打印point_propag.data[]的一个元素 point_propag.data的shape是 "wtzyxjiba"
-# print("point_propag.data  shape:", point_propag.data.shape)
-# if point_propag.data.ndim == 9:
-#     w, t, z, y, x, j, i, b, a = 1, 0, 1, 1, 3, 2, 2, 1, 1
-#     w_0, t_0, z_0, y_0, x_0, j_0, i_0, b_0, a_0 = 0, 0, 0, 0, 0, 0, 0, 0, 0
-#     val = point_propag.data[w, t, z, y, x, j, i, b, a]
-#     val_0 = point_propag.data[w_0, t_0, z_0, y_0, x_0, j_0, i_0, b_0, a_0]
-#     g.message(f"PyQUDA data 在 [w={w},t={t},z={z},y={y},x={x},j={j},i={i},b={b},a={a}] 的值: {val}")
-#     g.message(f"PyQUDA data 在 [w={w_0},t={t_0},z={z_0},y={y_0},x={x_0},j={j_0},i={i_0},b={b_0},a={a_0}] 的值: {val_0}")
-# else:
-#     g.message(f"point_propag.data 是 {point_propag.data.ndim} 维,shape={point_propag.data.shape}，无法按上述方式索引")
-# 
-# correlator_pyquda = contract("wtzyxjiba,wtzyxjiba->t", point_propag.data.conj(), point_propag.data).real.get()
-# #correlator_pyquda = core.gatherLattice(core.evenodd(correlator_pyquda, [0, 1, 2, 3, 4]), [0, 1, 2, 3])[0, :, 0, 0]  # t, z, y, x
-# #correlator_pyquda = core.gatherLattice(core.evenodd(correlator_pyquda, [0, 1, 2, 3]), [0, 1, 2, 3])[0, :, 0, 0]  # t, z, y, x
-# #correlator_pyquda = core.gatherLattice(correlator_pyquda, [0, -1, -1, -1])
-# 
-# propagator_gptToPyquda = LatticePropagatorGPT(dst,64)
-# propagator_gptToPyquda.toDevice()
-# g.message(f"L2 Norm of 'Propagator_gpt - Propagator_pyquda':",(propagator_gptToPyquda - point_propag).norm2()**0.5)
-# 
-# # gauge_gptToPyquda = LatticeGaugeGPT(U_fixed,64)
-# # gauge_gptToPyquda.toDevice()
-# # g.message(f"L2 Norm of 'gauge_gpt - gauge_pyquda':",(gauge_gptToPyquda - gauge).norm2()**0.5)
-# 
-# g.message("GPT correlator:------------------------")
-# g.message(np.real(correlator_gpt))
-# g.message("PyQDA correlator:----------------------")
-# g.message(np.real(correlator_pyquda))
-# g.message("correlator_gpt - correlator_pyquda:----------------------")
-# g.message(np.real(correlator_gpt)-np.real(correlator_pyquda))
-# 
-# 
-# # %%
+# ! COMPARISON TESTS
+
+# test indexing of propagators
+# if point_propag.data.ndim != 9:
+#     raise ValueError("Propagator indexing test failed: incorrect number of dimensions. It should be 9 (t,z,y,x,spin,spin,color,color).")
+# x_idx, y_idx, z_idx, t_idx ,i_idx ,j_idx ,a_idx ,b_idx = 4, 5, 6, 7, 1, 0, 1, 2
+# t, z, y, j, i, b, a = t_idx, z_idx, y_idx, j_idx, i_idx, b_idx, a_idx
+# w = x_idx // (Ls/2) 
+# x = x_idx % (Ls/2)
+# dst_select = dst[x_idx, y_idx, z_idx, t_idx, i_idx ,j_idx ,a_idx ,b_idx]
+# prop_shape = np.array(point_propag.data.get()).shape
+# print(prop_shape)
+# prop_select = point_propag.data[w, t, z, y, x, j, i, b, a]
+# g.message(f"The difference between selected propagator elements is: {abs(dst_select - prop_select)}, with GPT value {dst_select} and PyQUDA value {prop_select}")
+# test propagator conversion
+propagator_gptToPyquda = LatticePropagatorGPT(dst,64)
+propagator_gptToPyquda.toDevice() 
+# test full propagator norm2
+g.message(f"L2 Norm of 'Propagator_gpt - Propagator_pyquda':",(propagator_gptToPyquda - point_propag).norm2()**0.5) 
+# test contracted correlator
+g.message("GPT correlator:------------------------")
+g.message(np.real(correlator_gpt))
+g.message("PyQDA correlator:----------------------")
+g.message(np.real(correlator_pyquda))
+g.message("correlator_gpt - correlator_pyquda:----------------------")
+g.message(np.real(correlator_gpt)-np.real(correlator_pyquda))
